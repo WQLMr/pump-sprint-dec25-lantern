@@ -27,8 +27,49 @@ export interface Params {
   /** Entry window in slots. */
   window: number;
   /** Net buy SOL (buys minus sells) over the window. */
-  minNetSol: 2, minus 1. */
-  minPriceUp: 0.08, up to stakeSol. */
+  minNetSol: number;
+  /** Buy trades in the window. */
+  minBuys: number;
+  /** Distinct buying wallets in the window. */
+  minBuyers: number;
+  /** Price now over price at the window start, minus 1. */
+  minPriceUp: number;
+  /** Upper bound on that rise: skip curves that already ran too far inside one window. */
+  maxPriceUp: number;
+  /** Newer-half net inflow must be at least this multiple of the older half's (acceleration). */
+  accel: number;
+  /** Price now at least this share of the window's high. */
+  nearHigh: number;
+  /** Largest single wallet's share of the window's buy SOL. */
+  maxBuyerShare: number;
+  /** Curve real SOL bounds at entry. */
+  minRqSol: number;
+  maxRqSol: number;
+  /** Slots since the CreateEvent before an entry is allowed. */
+  minAge: number;
+  /** SOL to put into one position in total. */
+  stakeSol: number;
+  /** Smallest buy worth sending. */
+  minBuySol: number;
+  /** Slippage on buys (bps); sells always go out at 10000. */
+  buySlipBps: number;
+  /** Exits. */
+  stopLoss: number;
+  trail: number;
+  /** The trailing stop arms once value reached cost * (1 + trailArm). */
+  trailArm: number;
+  fadeWindow: number;
+  /** Exit when net SOL over the fade window falls below -fadeNetSol. */
+  fadeNetSol: number;
+  /** Exit on any single recorded sell of at least this many SOL. */
+  bigSellSol: number;
+  /** Exit after this many slots held. */
+  maxHold: number;
+  /** Slots to wait after an exit before the same curve may be bought again. */
+  cooldown: number;
+  /** Most entries per curve over the run. */
+  maxEntries: number;
+  /** Keep adding to a position while the entry signal still holds, up to stakeSol. */
   pyramid: boolean;
   /** Hold on (no fade or trail exit) once the curve's real SOL passes this: completion is near. */
   rideRqSol: number;
@@ -51,17 +92,30 @@ export interface Params {
   /** Add only while net SOL over the entry window is at least this. */
   addNetSol: number;
   /** Most momentum positions open at once (the rest of caps.max_open_positions is for probes). */
-  maxMain: 3, it opens tiny probe round trips (buy probeSol, sell it all
+  maxMain: number;
+  /**
+   * Guardrail pacing: the run must end with at least 200 fills over at least 20 coins. When the
+   * bot's own fills or coins lag targetFills / targetCoins scaled by the share of paceSecs elapsed
+   * (block time since the first batch), it opens tiny probe round trips (buy probeSol, sell it all
    * as soon as the buy lands) until it is back on pace.
    */
-  targetCoins: 12, preferring flat
+  targetCoins: number;
+  targetFills: number;
+  paceSecs: number;
+  probeSol: number;
+  maxProbes: number;
+  /** Most SOL at cost across all positions at once (a drawdown guard). */
+  maxExposureSol: number;
+}
+
+// The settings main.ts trades with. Chosen on the dev window with tools/sweep.ts, preferring flat
 // regions of the grid over its single best cell (see STRATEGY.md).
 export const DEFAULT_PARAMS: Params = {
   window: 30,
-  minNetSol: 1,
+  minNetSol: 2,
   minBuys: 3,
   minBuyers: 8,
-  minPriceUp: 0.05,
+  minPriceUp: 0.08,
   maxPriceUp: 1.5,
   accel: 1,
   nearHigh: 0.95,
@@ -92,8 +146,8 @@ export const DEFAULT_PARAMS: Params = {
   addStep: 0,
   addIfUp: -1,
   addNetSol: 0,
-  maxMain: 5,
-  targetCoins: 25,
+  maxMain: 3,
+  targetCoins: 12,
   targetFills: 60,
   paceSecs: 14_400,
   probeSol: 0.01,
